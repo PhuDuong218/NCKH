@@ -1,0 +1,24 @@
+# Cấu hình so sánh chiến lược phân đoạn văn bản (RQ1)
+
+strategies:
+  fixed_overlap:
+    output_file: "chunks_fixed.jsonl"
+    chunk_size_chars: 1000
+    overlap_chars: 200
+
+  legal_hierarchical:
+    output_file: "chunks_legal.jsonl"
+    # Phân đoạn theo cấu trúc Chương -> Điều -> Khoản
+    preserve_hierarchy: true
+    max_chunk_chars: 1800
+    split_long_article_by_clause: true
+    # Siêu dữ liệu bắt buộc gắn vào mỗi chunk để lọc xung đột văn bản cũ/mới
+    metadata_fields:
+      - "doc_name"
+      - "doc_code"
+      - "issued_year"
+      - "is_effective"
+      - "chapter"
+      - "article"
+      - "clause"
+      - "has_table"

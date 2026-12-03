@@ -1,0 +1,13 @@
+# Thư viện cài thêm trên Google Colab (giữ nguyên torch/numpy/pandas/transformers có sẵn của Colab)
+pyyaml>=6.0.2
+python-dotenv>=1.0.1
+pydantic>=2.9.0
+pymupdf>=1.24.0
+pdfplumber>=0.11.4
+python-docx>=1.1.2
+rank-bm25>=0.2.2
+pyvi>=0.1.1
+qdrant-client>=1.12.0
+sentence-transformers>=3.3.0
+openai>=1.55.0
+seaborn>=0.13.2

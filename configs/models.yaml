@@ -1,0 +1,52 @@
+# Cấu hình mô hình độc lập phần cứng (không fix cứng GPU cụ thể)
+# device: "auto" sẽ tự chọn "cuda" nếu có GPU, ngược lại tự lùi về "cpu"
+
+runtime:
+  device: "auto"          # auto | cuda | cpu
+  dtype: "auto"           # auto (fp16 khi cuda, fp32 khi cpu) | float16 | bfloat16 | float32
+  auto_clear_vram: true   # Giải phóng VRAM giữa bước Embedding và Rerank
+
+embedding:
+  backend: "huggingface"  # huggingface | openai_compatible
+  model_name: "BAAI/bge-m3"
+  # Gợi ý thay thế nhẹ hơn nếu chạy CPU thuần: "keepitreal/vietnamese-sbert" hoặc "AITeamVN/Vietnamese_Embedding"
+  batch_size_gpu: 32
+  batch_size_cpu: 4
+  normalize_embeddings: true
+
+reranker:
+  backend: "huggingface"  # huggingface | none
+  model_name: "BAAI/bge-reranker-v2-m3"
+  batch_size_gpu: 16
+  batch_size_cpu: 2
+  max_length: 512
+
+llm:
+  # Profile đang kích hoạt: "colab_ollama_qwen" | "colab_ollama_vistral" | "cloud_gemini"
+  active_profile: "colab_ollama_qwen"
+
+  profiles:
+    colab_ollama_qwen:
+      backend: "ollama"
+      base_url: "http://localhost:11434/v1"
+      model_name: "qwen2.5:7b"
+      temperature: 0.1
+      max_tokens: 1024
+      timeout_sec: 120
+
+    colab_ollama_vistral:
+      backend: "ollama"
+      base_url: "http://localhost:11434/v1"
+      # Dùng Ollama pull trực tiếp bản GGUF từ HuggingFace (ví dụ kho GGUF của Vistral-7B-Chat)
+      model_name: "hf.co/MaziyarPanahi/Vistral-7B-Chat-GGUF:Q4_K_M"
+      temperature: 0.1
+      max_tokens: 1024
+      timeout_sec: 120
+
+    cloud_gemini:
+      backend: "openai_compatible"
+      base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+      model_name: "gemini-2.5-flash"
+      temperature: 0.1
+      max_tokens: 1024
+      timeout_sec: 60

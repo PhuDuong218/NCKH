@@ -1,0 +1,45 @@
+[project]
+name = "sgu-rag-qa"
+version = "0.1.0"
+description = "Hệ thống hỏi đáp tiếng Việt dựa trên RAG hỗ trợ tra cứu quy chế đào tạo Trường ĐH Sài Gòn"
+readme = "README.md"
+# Ghim Python 3.11-3.12 để tương thích ổn định với các thư viện AI/NLP trên Windows & Colab
+requires-python = ">=3.11,<3.13"
+
+# Nhóm core nhẹ: chạy được trên mọi máy cá nhân (xử lý dữ liệu, BM25, Qdrant local, gọi API, Streamlit UI, đánh giá)
+dependencies = [
+    "pyyaml>=6.0.2",
+    "python-dotenv>=1.0.1",
+    "pydantic>=2.9.0",
+    "pymupdf>=1.24.0",
+    "pdfplumber>=0.11.4",
+    "python-docx>=1.1.2",
+    "rank-bm25>=0.2.2",
+    "pyvi>=0.1.1",
+    "qdrant-client>=1.12.0",
+    "openai>=1.55.0",
+    "numpy>=1.26.4,<2.3",
+    "pandas>=2.2.3",
+    "scipy>=1.14.1",
+    "tqdm>=4.67.0",
+    "streamlit>=1.40.0",
+    "matplotlib>=3.9.2",
+    "seaborn>=0.13.2",
+]
+
+[project.optional-dependencies]
+# Tùy chọn chạy Embedding / Reranker cục bộ (tự động nhận CUDA nếu có hoặc lùi về CPU)
+local-models = [
+    "sentence-transformers>=3.3.0",
+    "torch>=2.4.0",
+    "transformers>=4.46.0",
+    "accelerate>=1.1.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

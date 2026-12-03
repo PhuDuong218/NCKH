@@ -1,0 +1,44 @@
+# Cấu hình thực nghiệm 4 phương pháp truy xuất (RQ2 & RQ3)
+
+retrieval_defaults:
+  filter_effective_only: true   # Ưu tiên lọc văn bản còn hiệu lực (Mục 6 Rủi ro)
+  top_k_candidates: 20          # Số đoạn ứng viên lấy từ mỗi retriever trước khi gộp/rerank
+  top_k_final: 5                # Số đoạn đưa vào ngữ cảnh cho LLM sinh câu trả lời
+  rrf_k: 60                     # Hằng số k trong Reciprocal Rank Fusion
+
+pipelines:
+  - name: "bm25"
+    description: "Cấu hình 1: Truy xuất thưa (BM25 + tách từ tiếng Việt)"
+    chunk_strategy: "legal_hierarchical"
+    use_bm25: true
+    use_dense: false
+    use_rerank: false
+
+  - name: "dense"
+    description: "Cấu hình 2: Truy xuất dày đặc (Dense Embedding + Qdrant)"
+    chunk_strategy: "legal_hierarchical"
+    use_bm25: false
+    use_dense: true
+    use_rerank: false
+
+  - name: "hybrid"
+    description: "Cấu hình 3: Truy xuất lai (BM25 + Dense qua RRF)"
+    chunk_strategy: "legal_hierarchical"
+    use_bm25: true
+    use_dense: true
+    fusion: "rrf"
+    use_rerank: false
+
+  - name: "hybrid_rerank"
+    description: "Cấu hình 4: Truy xuất lai + Xếp hạng lại (Cross-Encoder Rerank)"
+    chunk_strategy: "legal_hierarchical"
+    use_bm25: true
+    use_dense: true
+    fusion: "rrf"
+    use_rerank: true
+
+benchmark:
+  save_every_n: 1               # Ghi checkpoint sau mỗi câu để resume nếu Colab ngắt phiên
+  eval_metrics:
+    retrieval: ["precision@k", "recall@k", "mrr", "ndcg@k"]
+    generation: ["faithfulness", "answer_relevance", "rejection_accuracy", "latency_sec"]

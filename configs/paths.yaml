@@ -1,0 +1,22 @@
+# Cấu hình đường dẫn linh hoạt cho Local và Google Colab
+# Cho phép ghi đè qua biến môi trường trong .env
+
+local:
+  data_raw_dir: "data/raw"
+  data_processed_dir: "data/processed"
+  eval_dataset_path: "data/eval/qa_dataset.jsonl"
+  storage_dir: "storage"
+  checkpoint_dir: "experiments/checkpoints"
+  results_dir: "experiments/results"
+  figures_dir: "experiments/figures"
+
+colab:
+  # Đường dẫn thư mục đồng bộ trên Google Drive để tránh mất dữ liệu khi Colab reset runtime
+  drive_project_root: "/content/drive/MyDrive/CuoiKyNCHKH"
+  data_raw_dir: "/content/drive/MyDrive/CuoiKyNCHKH/data/raw"
+  data_processed_dir: "data/processed"
+  eval_dataset_path: "data/eval/qa_dataset.jsonl"
+  storage_dir: "/content/drive/MyDrive/CuoiKyNCHKH/storage"
+  checkpoint_dir: "/content/drive/MyDrive/CuoiKyNCHKH/experiments/checkpoints"
+  results_dir: "experiments/results"
+  figures_dir: "experiments/figures"

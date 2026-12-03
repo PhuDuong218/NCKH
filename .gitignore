@@ -1,0 +1,51 @@
+# Môi trường ảo & Python cache
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Biến môi trường & secrets (TUYỆT ĐỐI KHÔNG COMMIT)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Vector DB, BM25 index & cache model (build lại bằng script hoặc lưu Google Drive)
+storage/*
+!storage/.gitkeep
+models/
+.cache/
+*.faiss
+*.pkl
+*.gguf
+*.safetensors
+*.bin
+*.pt
+
+# Log & checkpoint tạm khi chạy Colab
+experiments/checkpoints/*
+!experiments/checkpoints/.gitkeep
+*.log
+
+# Notebook checkpoints & IDE / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+
+# File Word báo cáo nặng (nhóm soạn thảo trên Google Drive theo T00)
+docs/*.docx
+docs/*.doc
+
+# Bỏ comment 2 dòng dưới nếu file PDF/DOCX quy chế gốc quá nặng và đồng bộ qua Google Drive
+# data/raw/*
+# !data/raw/.gitkeep
