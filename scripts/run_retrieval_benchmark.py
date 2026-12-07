@@ -8,53 +8,87 @@ from typing import Any
 from src.common.config import load_yaml, project_root
 from src.common.jsonl import read_jsonl
 from src.common.models import Chunk, QAItem
-from src.evaluation.metrics import holm_adjust, paired_bootstrap
-from src.evaluation.retrieval import source_metrics
 from src.common.source_ids import source_matches
-from src.retrieval.rankers import (
-    BM25Retriever,
-    CrossEncoderReranker,
-    DenseRetriever,
-    reciprocal_rank_fusion,
-)
+from src.evaluation.metrics import holm_adjust, paired_bootstrap
+from src.evaluation.retrieval import evidence_metrics, get_evidence_units, source_metrics
+from src.retrieval.context_filter import extract_query_context
+from src.retrieval.pipeline import build_chunks_by_context, retrieve_for_pipelines
 
 
 def _read_chunks(path: Path) -> list[Chunk]:
-    return [Chunk(**row) for row in read_jsonl(path)]
+    return [Chunk.from_dict(row) for row in read_jsonl(path)]
 
 
 def _read_questions(path: Path, max_questions: int | None) -> list[QAItem]:
     rows = [QAItem.from_dict(row) for row in read_jsonl(path)]
     rows = [row for row in rows if not row.out_of_scope]
-    if any(not row.relevant_source_ids for row in rows):
-        raise ValueError("Mỗi câu trong phạm vi cần có relevant_source_ids")
+    for row in rows:
+        has_chunk_gold = (
+            get_evidence_units(row, "legal_hierarchical") is not None
+            or get_evidence_units(row, "fixed_overlap") is not None
+        )
+        if not row.relevant_source_ids and not has_chunk_gold:
+            raise ValueError(
+                f"Câu hỏi trong phạm vi cần có relevant_source_ids hoặc expected_chunk_ids: {row.question_id}"
+            )
     return rows[:max_questions] if max_questions else rows
 
 
-def _build_ranked(
-    name: str,
-    question: str,
-    bm25: BM25Retriever | None,
-    dense: DenseRetriever | None,
-    reranker: CrossEncoderReranker | None,
-    *,
-    candidate_k: int,
-    rrf_k: int,
-) -> list[tuple[Chunk, float]]:
-    if name == "bm25":
-        assert bm25 is not None
-        return bm25.search(question, candidate_k)
-    if name == "dense":
-        assert dense is not None
-        return dense.search(question, candidate_k)
-    assert bm25 is not None and dense is not None
-    fused = reciprocal_rank_fusion(
-        [bm25.search(question, candidate_k), dense.search(question, candidate_k)], k=rrf_k
-    )
-    if name == "hybrid_rerank":
-        assert reranker is not None
-        return reranker.rerank(question, fused, candidate_k)
-    return fused
+def _validate_gold_coverage(
+    chunks_by_context: dict[tuple[str | None, int | None], list[Chunk]],
+    questions: list[QAItem],
+    strategy: str,
+) -> None:
+    """Đảm bảo nhãn chuẩn khớp với tập chunk còn lại sau lọc ngữ cảnh."""
+    for question in questions:
+        ctx_key = extract_query_context(question.metadata)
+        active_chunks = chunks_by_context[ctx_key]
+        if not active_chunks:
+            raise ValueError(
+                f"Không còn chunk hợp lệ cho câu {question.question_id} với ngữ cảnh {ctx_key}"
+            )
+        units = get_evidence_units(question, strategy)
+        if units is not None:
+            active_ids = {chunk.chunk_id for chunk in active_chunks}
+            for unit in units:
+                if not any(set(option).issubset(active_ids) for option in unit):
+                    raise ValueError(
+                        f"Nhãn chuẩn của {question.question_id} ({strategy}) không còn nằm trong "
+                        f"tập chunk hợp lệ cho ngữ cảnh {ctx_key}: {unit}"
+                    )
+        else:
+            available_sources = [
+                str(source_id)
+                for chunk in active_chunks
+                for source_id in chunk.metadata.get("source_ids", [])
+            ]
+            missing = [
+                source_id
+                for source_id in question.relevant_source_ids
+                if not source_matches(source_id, available_sources)
+            ]
+            if missing:
+                raise ValueError(
+                    f"Không ánh xạ được nhãn nguồn sang chunk trong {strategy}: {missing[:3]}"
+                )
+
+
+def _score_question(
+    ranked_chunks: list[Chunk],
+    question: QAItem,
+    strategy: str,
+    retrieval_ks: list[int],
+) -> dict[str, Any]:
+    units = get_evidence_units(question, strategy)
+    result: dict[str, Any] = {}
+    for k in retrieval_ks:
+        if units is not None:
+            result.update(evidence_metrics(ranked_chunks, units, k=int(k)))
+        else:
+            result.update(
+                source_metrics(ranked_chunks, set(question.relevant_source_ids), k=int(k))
+            )
+    return result
 
 
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -128,6 +162,17 @@ def main() -> None:
     parser.add_argument("--models", type=Path, default=root / "configs/models.yaml")
     parser.add_argument("--output-dir", type=Path, default=root / "experiments/results")
     parser.add_argument("--max-questions", type=int, help="Giới hạn để kiểm tra luồng dữ liệu")
+    parser.add_argument(
+        "--pipelines",
+        nargs="+",
+        help="Chỉ chạy các pipeline được liệt kê (vd: fixed_bm25 legal_bm25)",
+    )
+    parser.add_argument("--device", choices=["auto", "cuda", "cpu"], help="Ghi đè thiết bị chạy")
+    parser.add_argument(
+        "--no-context-filter",
+        action="store_true",
+        help="Tắt lọc ngày hiệu lực/khóa tuyển sinh (dùng để chạy đối chứng ablation)",
+    )
     args = parser.parse_args()
 
     experiment_config = load_yaml(args.experiments)
@@ -138,78 +183,74 @@ def main() -> None:
         raise SystemExit("Bộ câu hỏi trong phạm vi trống; hãy bổ sung data/eval/qa_dataset.jsonl")
 
     retriever_config = {item["name"]: item for item in experiment_config["retrievers"]}
-    defaults = experiment_config["retrieval_defaults"]
+    selected_names = set(args.pipelines) if args.pipelines else None
+    filter_effective_only = (
+        False
+        if args.no_context_filter
+        else bool(experiment_config["retrieval_defaults"].get("filter_effective_only", False))
+    )
+    retrieval_ks = [int(k) for k in experiment_config["benchmark"]["retrieval_k"]]
+
     per_question: list[dict[str, Any]] = []
     for strategy in experiment_config["chunk_strategies"]:
+        strategy_pipelines = [
+            pipeline
+            for pipeline in experiment_config["pipelines"]
+            if pipeline["chunk_strategy"] == strategy
+            and (selected_names is None or pipeline["name"] in selected_names)
+        ]
+        if not strategy_pipelines:
+            continue
+        for pipeline in strategy_pipelines:
+            if pipeline["retriever"] not in retriever_config:
+                raise ValueError(f"Retriever không được cấu hình: {pipeline['retriever']}")
+
         chunk_filename = chunk_config[strategy]["output_file"]
         chunks = _read_chunks(args.chunks_dir / chunk_filename)
-        if experiment_config["retrieval_defaults"].get("filter_effective_only", False):
-            unverified = [chunk.chunk_id for chunk in chunks if "is_effective" not in chunk.metadata]
-            if unverified:
-                raise ValueError(
-                    "Chưa xác minh hiệu lực cho mọi văn bản. Hãy hoàn thiện data/raw/manifest.csv; "
-                    f"ví dụ chunk chưa có trạng thái: {unverified[0]}"
-                )
-            chunks = [chunk for chunk in chunks if chunk.metadata.get("is_effective") is True]
-            if not chunks:
-                raise ValueError(f"Không còn chunk của văn bản đang hiệu lực cho {strategy}")
-        available_sources = [
-            str(source_id)
-            for chunk in chunks
-            for source_id in chunk.metadata.get("source_ids", [])
-        ]
-        missing_sources = sorted({
-            source_id
-            for question in questions
-            for source_id in question.relevant_source_ids
-            if not source_matches(source_id, available_sources)
-        })
-        if missing_sources:
-            raise ValueError(
-                f"Không ánh xạ được nhãn nguồn sang chunk trong {strategy}: {missing_sources[:3]}"
-            )
-        bm25 = BM25Retriever(chunks) if any(r["use_bm25"] for r in retriever_config.values()) else None
-        needs_dense = any(r["use_dense"] for r in retriever_config.values())
-        dense = (
-            DenseRetriever(chunks, model_config["embedding"]["model_name"])
-            if needs_dense else None
+        chunks_by_context = build_chunks_by_context(
+            chunks, questions, filter_effective_only=filter_effective_only
         )
-        reranker = (
-            CrossEncoderReranker(model_config["reranker"]["model_name"])
-            if any(r["use_rerank"] for r in retriever_config.values()) else None
+        _validate_gold_coverage(chunks_by_context, questions, strategy)
+
+        ranked_by_pipeline = retrieve_for_pipelines(
+            chunks,
+            questions,
+            strategy_pipelines,
+            retriever_config,
+            experiment_config,
+            model_config,
+            chunks_by_context=chunks_by_context,
+            device_override=args.device,
+            filter_effective_only=filter_effective_only,
         )
-        for pipeline in experiment_config["pipelines"]:
-            if pipeline["chunk_strategy"] != strategy:
-                continue
-            retriever_name = pipeline["retriever"]
-            if retriever_name not in retriever_config:
-                raise ValueError(f"Retriever không được cấu hình: {retriever_name}")
+        for pipeline in strategy_pipelines:
+            pipeline_name = pipeline["name"]
             for question in questions:
-                ranked_pairs = _build_ranked(
-                    retriever_name, question.question, bm25, dense, reranker,
-                    candidate_k=int(defaults["top_k_candidates"]),
-                    rrf_k=int(defaults["rrf_k"]),
+                per_question.append(
+                    {
+                        "pipeline": pipeline_name,
+                        "question_id": question.question_id,
+                        **_score_question(
+                            ranked_by_pipeline[pipeline_name][question.question_id],
+                            question,
+                            strategy,
+                            retrieval_ks,
+                        ),
+                    }
                 )
-                ranked_chunks = [chunk for chunk, _ in ranked_pairs]
-                result: dict[str, Any] = {
-                    "pipeline": pipeline["name"],
-                    "question_id": question.question_id,
-                }
-                for k in experiment_config["benchmark"]["retrieval_k"]:
-                    result.update(
-                        source_metrics(ranked_chunks, set(question.relevant_source_ids), k=int(k))
-                    )
-                per_question.append(result)
-            print(f"Đã chạy {pipeline['name']} với {len(questions)} câu")
+            print(f"Đã chạy {pipeline_name} với {len(questions)} câu")
+
+    if not per_question:
+        raise SystemExit("Không có pipeline nào khớp với lựa chọn --pipelines")
 
     output = args.output_dir
     _write_csv(output / "retrieval_per_question.csv", per_question)
     aggregate: list[dict[str, Any]] = []
-    for pipeline in sorted({row["pipeline"] for row in per_question}):
-        rows = [row for row in per_question if row["pipeline"] == pipeline]
+    for pipeline_name in sorted({row["pipeline"] for row in per_question}):
+        rows = [row for row in per_question if row["pipeline"] == pipeline_name]
         for metric in ("recall@1", "recall@3", "recall@5", "mrr", "ndcg@5"):
             aggregate.append({
-                "pipeline": pipeline,
+                "pipeline": pipeline_name,
                 "metric": metric,
                 "mean": sum(row[metric] for row in rows) / len(rows),
                 "n_questions": len(rows),
