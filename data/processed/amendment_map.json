@@ -1,0 +1,270 @@
+{
+  "purpose": "Liên kết văn bản và điều kiện áp dụng phục vụ dữ liệu RAG; không phải bản hợp nhất chính thức.",
+  "coverage": "Chỉ hai PDF hiện có; chưa kiểm tra các văn bản sửa đổi hoặc thay thế khác.",
+  "page_numbering": "pdf_pages là thứ tự trang trong file, tính từ 1; không phải số trang in.",
+  "text_policy": "Giữ nguyên bản hiệu đính theo scan; tách ghi chú khỏi nội dung trích dẫn.",
+  "updates": [
+    {
+      "update_id": "3183-2025-art1-clause1",
+      "amendment_reference": {
+        "doc_code": "3183/QĐ-ĐHSG",
+        "article": 1,
+        "clause": 1,
+        "pdf_pages": [
+          1
+        ]
+      },
+      "target_reference": {
+        "doc_code": "258/QĐ-ĐHSG",
+        "article": 6,
+        "clause": 2,
+        "point": null,
+        "pdf_pages": [
+          6
+        ]
+      },
+      "summary_for_navigation_only": "Kế hoạch năm học: 02 đến 03 học kì chính; học kì phụ nếu có.",
+      "applicability": {
+        "effective_from": "2025-11-14",
+        "admission_cohort_min": null,
+        "admission_cohort_max": null,
+        "inherits_base_document_scope": true,
+        "cohort_restriction_explicit_in_article2": false,
+        "basis": {
+          "doc_code": "3183/QĐ-ĐHSG",
+          "article": 2,
+          "pdf_page": 2
+        },
+        "note": "Có hiệu lực từ ngày ký; Điều 2 không nêu giới hạn khóa riêng cho khoản này."
+      },
+      "source_files": {
+        "base_pdf": "data/raw/QuyCheDaoTaoDHSG 2021.pdf",
+        "amendment_pdf": "data/raw/QD 3183.2025 - Sua doi Quy che Dao tao trinh do DH_LienQuanRutMonHoc.pdf"
+      }
+    },
+    {
+      "update_id": "3183-2025-art1-clause2",
+      "amendment_reference": {
+        "doc_code": "3183/QĐ-ĐHSG",
+        "article": 1,
+        "clause": 2,
+        "pdf_pages": [
+          1,
+          2
+        ]
+      },
+      "target_reference": {
+        "doc_code": "258/QĐ-ĐHSG",
+        "article": 7,
+        "clause": 4,
+        "point": null,
+        "pdf_pages": [
+          6,
+          7
+        ]
+      },
+      "summary_for_navigation_only": "Rút học phần trong 03 tuần đầu; bỏ lớp sau khi có danh sách rút môn.",
+      "applicability": {
+        "effective_from": "2025-11-14",
+        "admission_cohort_min": null,
+        "admission_cohort_max": null,
+        "inherits_base_document_scope": true,
+        "cohort_restriction_explicit_in_article2": false,
+        "basis": {
+          "doc_code": "3183/QĐ-ĐHSG",
+          "article": 2,
+          "pdf_page": 2
+        },
+        "note": "Có hiệu lực từ ngày ký; Điều 2 không nêu giới hạn khóa riêng cho khoản này."
+      },
+      "source_files": {
+        "base_pdf": "data/raw/QuyCheDaoTaoDHSG 2021.pdf",
+        "amendment_pdf": "data/raw/QD 3183.2025 - Sua doi Quy che Dao tao trinh do DH_LienQuanRutMonHoc.pdf"
+      }
+    },
+    {
+      "update_id": "3183-2025-art1-clause3",
+      "amendment_reference": {
+        "doc_code": "3183/QĐ-ĐHSG",
+        "article": 1,
+        "clause": 3,
+        "pdf_pages": [
+          2
+        ]
+      },
+      "target_reference": {
+        "doc_code": "258/QĐ-ĐHSG",
+        "article": 9,
+        "clause": 3,
+        "point": "a",
+        "pdf_pages": [
+          8,
+          9
+        ]
+      },
+      "summary_for_navigation_only": "Thang điểm chữ có 7 mức đạt: A, B+, B, C+, C, D+, D.",
+      "applicability": {
+        "effective_from": "2025-11-14",
+        "admission_cohort_min": 2025,
+        "admission_cohort_max": null,
+        "inherits_base_document_scope": true,
+        "cohort_restriction_explicit_in_article2": true,
+        "basis": {
+          "doc_code": "3183/QĐ-ĐHSG",
+          "article": 2,
+          "pdf_page": 2
+        },
+        "note": "Điều 2 giới hạn khoản 3, 4, 5 cho khóa tuyển sinh từ 2025 trở đi."
+      },
+      "source_files": {
+        "base_pdf": "data/raw/QuyCheDaoTaoDHSG 2021.pdf",
+        "amendment_pdf": "data/raw/QD 3183.2025 - Sua doi Quy che Dao tao trinh do DH_LienQuanRutMonHoc.pdf"
+      }
+    },
+    {
+      "update_id": "3183-2025-art1-clause4",
+      "amendment_reference": {
+        "doc_code": "3183/QĐ-ĐHSG",
+        "article": 1,
+        "clause": 4,
+        "pdf_pages": [
+          2
+        ]
+      },
+      "target_reference": {
+        "doc_code": "258/QĐ-ĐHSG",
+        "article": 9,
+        "clause": 3,
+        "point": "d",
+        "pdf_pages": [
+          9
+        ]
+      },
+      "summary_for_navigation_only": "Ký hiệu đặc biệt H, X, M, R; M là miễn học, R là rút học phần.",
+      "applicability": {
+        "effective_from": "2025-11-14",
+        "admission_cohort_min": 2025,
+        "admission_cohort_max": null,
+        "inherits_base_document_scope": true,
+        "cohort_restriction_explicit_in_article2": true,
+        "basis": {
+          "doc_code": "3183/QĐ-ĐHSG",
+          "article": 2,
+          "pdf_page": 2
+        },
+        "note": "Điều 2 giới hạn khoản 3, 4, 5 cho khóa tuyển sinh từ 2025 trở đi."
+      },
+      "source_files": {
+        "base_pdf": "data/raw/QuyCheDaoTaoDHSG 2021.pdf",
+        "amendment_pdf": "data/raw/QD 3183.2025 - Sua doi Quy che Dao tao trinh do DH_LienQuanRutMonHoc.pdf"
+      }
+    },
+    {
+      "update_id": "3183-2025-art1-clause5",
+      "amendment_reference": {
+        "doc_code": "3183/QĐ-ĐHSG",
+        "article": 1,
+        "clause": 5,
+        "pdf_pages": [
+          2
+        ]
+      },
+      "target_reference": {
+        "doc_code": "258/QĐ-ĐHSG",
+        "article": 10,
+        "clause": 2,
+        "point": null,
+        "pdf_pages": [
+          9,
+          10
+        ]
+      },
+      "summary_for_navigation_only": "Quy đổi 7 mức điểm đạt sang thang 4; F quy đổi thành 0.",
+      "applicability": {
+        "effective_from": "2025-11-14",
+        "admission_cohort_min": 2025,
+        "admission_cohort_max": null,
+        "inherits_base_document_scope": true,
+        "cohort_restriction_explicit_in_article2": true,
+        "basis": {
+          "doc_code": "3183/QĐ-ĐHSG",
+          "article": 2,
+          "pdf_page": 2
+        },
+        "note": "Điều 2 giới hạn khoản 3, 4, 5 cho khóa tuyển sinh từ 2025 trở đi."
+      },
+      "source_files": {
+        "base_pdf": "data/raw/QuyCheDaoTaoDHSG 2021.pdf",
+        "amendment_pdf": "data/raw/QD 3183.2025 - Sua doi Quy che Dao tao trinh do DH_LienQuanRutMonHoc.pdf"
+      }
+    }
+  ],
+  "version_conflicts": [
+    {
+      "target": {
+        "article": 9,
+        "clause": 3,
+        "point": "d"
+      },
+      "base_symbols": {
+        "I": "hoãn thi, kiểm tra",
+        "X": "chưa đủ dữ liệu",
+        "R": "miễn học và công nhận tín chỉ"
+      },
+      "amendment_symbols": {
+        "H": "hoãn thi, kiểm tra",
+        "X": "chưa đủ dữ liệu",
+        "M": "miễn học và công nhận tín chỉ",
+        "R": "rút học phần"
+      },
+      "retrieval_note": "Với câu hỏi về ký hiệu điểm, cần biết khóa tuyển sinh và thời điểm áp dụng; không trộn nghĩa R giữa hai phiên bản.",
+      "source_note": "H được xác nhận trên scan 3183; chưa xác minh ý định ban hành hay đính chính của trường."
+    }
+  ],
+  "outside_explicit_amendment_targets": [
+    {
+      "article": 10,
+      "clause": 4
+    },
+    {
+      "article": 11
+    },
+    {
+      "article": 13
+    }
+  ],
+  "preserved_scan_anomalies": [
+    {
+      "pdf_page": 1,
+      "text": "cụ thể như sau."
+    },
+    {
+      "pdf_page": 1,
+      "text": "tối thiểu 05 tuần lên lớp.”."
+    },
+    {
+      "pdf_page": 2,
+      "text": "rút môn học.”"
+    },
+    {
+      "pdf_page": 2,
+      "text": "D+: từ 4,8 đến 5,4."
+    },
+    {
+      "pdf_page": 2,
+      "text": "4,7.”"
+    },
+    {
+      "pdf_page": 2,
+      "text": "d. Một số"
+    },
+    {
+      "pdf_page": 2,
+      "text": "H: Điểm chưa hoàn thiện"
+    },
+    {
+      "pdf_page": 2,
+      "text": "thành 0”."
+    }
+  ]
+}
