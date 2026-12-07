@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from openai import OpenAI
+from openai import APIConnectionError, APITimeoutError, OpenAI, RateLimitError
 
 from src.common.models import Chunk
 
@@ -201,6 +201,7 @@ class RAGGenerator:
         *,
         as_of: str | None = None,
         admission_cohort: int | None = None,
+        max_retries: int = 3,
     ) -> GenerationResult:
         messages = build_prompt_messages(
             question,
@@ -209,12 +210,26 @@ class RAGGenerator:
             admission_cohort=admission_cohort,
         )
         start_time = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
-            temperature=self.temperature,
-            max_tokens=self.max_tokens,
-            messages=messages,
-        )
+        response = None
+        last_error: Exception | None = None
+        for attempt in range(max(1, max_retries)):
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens,
+                    messages=messages,
+                )
+                break
+            except (RateLimitError, APITimeoutError, APIConnectionError) as exc:
+                last_error = exc
+                if attempt + 1 >= max(1, max_retries):
+                    raise
+                time.sleep(2.0 * (attempt + 1))
+
+        if response is None:
+            raise RuntimeError("Không nhận được phản hồi từ LLM") from last_error
+
         latency_sec = time.perf_counter() - start_time
         content = response.choices[0].message.content or ""
         usage = getattr(response, "usage", None)
