@@ -6,39 +6,73 @@ retrieval_defaults:
   top_k_final: 5                # Số đoạn đưa vào ngữ cảnh cho LLM sinh câu trả lời
   rrf_k: 60                     # Hằng số k trong Reciprocal Rank Fusion
 
-pipelines:
+retrievers:
   - name: "bm25"
-    description: "Cấu hình 1: Truy xuất thưa (BM25 + tách từ tiếng Việt)"
-    chunk_strategy: "legal_hierarchical"
+    description: "BM25 + tách từ tiếng Việt"
     use_bm25: true
     use_dense: false
+    fusion: null
     use_rerank: false
 
   - name: "dense"
-    description: "Cấu hình 2: Truy xuất dày đặc (Dense Embedding + Qdrant)"
-    chunk_strategy: "legal_hierarchical"
+    description: "Dense embedding + Qdrant"
     use_bm25: false
     use_dense: true
+    fusion: null
     use_rerank: false
 
   - name: "hybrid"
-    description: "Cấu hình 3: Truy xuất lai (BM25 + Dense qua RRF)"
-    chunk_strategy: "legal_hierarchical"
+    description: "BM25 + dense, hợp nhất thứ hạng bằng RRF"
     use_bm25: true
     use_dense: true
     fusion: "rrf"
     use_rerank: false
 
   - name: "hybrid_rerank"
-    description: "Cấu hình 4: Truy xuất lai + Xếp hạng lại (Cross-Encoder Rerank)"
-    chunk_strategy: "legal_hierarchical"
+    description: "Hybrid RRF + cross-encoder reranker"
     use_bm25: true
     use_dense: true
     fusion: "rrf"
     use_rerank: true
 
+# Ma trận 2 x 4 giúp kiểm tra tác động phân đoạn độc lập với retriever.
+chunk_strategies:
+  - "fixed_overlap"
+  - "legal_hierarchical"
+
+pipelines:
+  - name: "fixed_bm25"
+    chunk_strategy: "fixed_overlap"
+    retriever: "bm25"
+  - name: "fixed_dense"
+    chunk_strategy: "fixed_overlap"
+    retriever: "dense"
+  - name: "fixed_hybrid"
+    chunk_strategy: "fixed_overlap"
+    retriever: "hybrid"
+  - name: "fixed_hybrid_rerank"
+    chunk_strategy: "fixed_overlap"
+    retriever: "hybrid_rerank"
+  - name: "legal_bm25"
+    chunk_strategy: "legal_hierarchical"
+    retriever: "bm25"
+  - name: "legal_dense"
+    chunk_strategy: "legal_hierarchical"
+    retriever: "dense"
+  - name: "legal_hybrid"
+    chunk_strategy: "legal_hierarchical"
+    retriever: "hybrid"
+  - name: "legal_hybrid_rerank"
+    chunk_strategy: "legal_hierarchical"
+    retriever: "hybrid_rerank"
+
 benchmark:
   save_every_n: 1               # Ghi checkpoint sau mỗi câu để resume nếu Colab ngắt phiên
+  retrieval_k: [1, 3, 5]
+  ndcg_k: 5
+  bootstrap_resamples: 10000
+  random_seed: 2026
+  alpha: 0.05
   eval_metrics:
-    retrieval: ["precision@k", "recall@k", "mrr", "ndcg@k"]
-    generation: ["faithfulness", "answer_relevance", "rejection_accuracy", "latency_sec"]
+    retrieval: ["recall@1", "recall@3", "recall@5", "mrr", "ndcg@5"]
+    generation: ["answer_accuracy", "hallucination_rate", "citation_accuracy", "rejection_accuracy", "latency_sec"]
