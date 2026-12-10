@@ -17,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / ".env", override=True)
 
 from src.common.config import load_yaml  # noqa: E402
 from src.common.jsonl import read_jsonl  # noqa: E402
@@ -41,7 +41,8 @@ SAMPLE_QUESTIONS = [
 
 
 @st.cache_data(show_spinner=False)
-def load_configs() -> tuple[dict[str, Any], dict[str, Any]]:
+def load_configs(chunking_mtime: int, models_mtime: int) -> tuple[dict[str, Any], dict[str, Any]]:
+    _ = (chunking_mtime, models_mtime)
     chunking_cfg = load_yaml(CHUNKING_CONFIG_PATH)
     models_cfg = load_yaml(MODELS_CONFIG_PATH)
     return chunking_cfg, models_cfg
@@ -126,12 +127,14 @@ def build_offline_answer(
     return "\n".join(lines)
 
 
-def create_gemini_generator(models_cfg: dict[str, Any], api_key: str) -> RAGGenerator:
+def create_gemini_generator(
+    models_cfg: dict[str, Any], api_key: str, model_name: str | None = None
+) -> RAGGenerator:
     profile = models_cfg["llm"]["profiles"]["cloud_gemini"]
     return RAGGenerator(
         base_url=str(profile["base_url"]),
         api_key=api_key,
-        model=str(profile["model_name"]),
+        model=model_name or str(profile["model_name"]),
         temperature=float(profile.get("temperature", 0.1)),
         max_tokens=int(profile.get("max_tokens", 1024)),
         timeout_sec=float(profile.get("timeout_sec", 60)),
@@ -209,7 +212,10 @@ def main() -> None:
         layout="wide",
     )
 
-    chunking_cfg, models_cfg = load_configs()
+    chunking_cfg, models_cfg = load_configs(
+        CHUNKING_CONFIG_PATH.stat().st_mtime_ns,
+        MODELS_CONFIG_PATH.stat().st_mtime_ns,
+    )
     strategies_cfg = chunking_cfg.get("strategies", {})
     legal_file = PROCESSED_DIR / strategies_cfg.get("legal_hierarchical", {}).get(
         "output_file", "chunks_legal.jsonl"
@@ -272,20 +278,35 @@ def main() -> None:
 
         st.divider()
         st.subheader("🤖 Chế độ trả lời")
+        default_env_key = os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY") or ""
         mode = st.radio(
             "Chọn chế độ hoạt động",
             options=[
                 "Chỉ truy xuất điều khoản (Offline BM25)",
                 "Gọi Gemini API (profile cloud_gemini)",
             ],
-            index=0,
+            index=1 if default_env_key else 0,
         )
 
-        default_env_key = os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY") or ""
         gemini_api_key = ""
+        gemini_profile = models_cfg["llm"]["profiles"]["cloud_gemini"]
+        default_gemini_model = str(gemini_profile["model_name"])
+        selected_gemini_model = default_gemini_model
         if mode == "Gọi Gemini API (profile cloud_gemini)":
-            gemini_profile = models_cfg["llm"]["profiles"]["cloud_gemini"]
-            st.caption(f"Model: `{gemini_profile['model_name']}`")
+            gemini_model_options = list(
+                dict.fromkeys(
+                    [
+                        default_gemini_model,
+                        "gemini-3-flash-preview",
+                        "gemini-flash-lite-latest",
+                    ]
+                )
+            )
+            selected_gemini_model = st.selectbox(
+                "Chọn model Gemini",
+                options=gemini_model_options,
+                index=0,
+            )
             gemini_api_key = st.text_input(
                 "Gemini API Key",
                 value=default_env_key,
@@ -323,7 +344,7 @@ def main() -> None:
         if "messages" not in st.session_state:
             st.session_state.messages = []
 
-        if not st.session_state.messages:
+        if not st.session_state.messages and not st.session_state.get("pending_prompt"):
             st.markdown("#### Gợi ý câu hỏi nhanh")
             cols = st.columns(2)
             for idx, sample in enumerate(SAMPLE_QUESTIONS):
@@ -391,9 +412,11 @@ def main() -> None:
                     completion_tokens: int | None = None
 
                     if use_gemini:
-                        with st.spinner("Đang tổng hợp câu trả lời bằng Gemini API..."):
+                        with st.spinner(f"Đang tổng hợp câu trả lời bằng {selected_gemini_model}..."):
                             try:
-                                generator = create_gemini_generator(models_cfg, gemini_api_key)
+                                generator = create_gemini_generator(
+                                    models_cfg, gemini_api_key, model_name=selected_gemini_model
+                                )
                                 gen_result = generator.generate(
                                     prompt,
                                     top_chunks,
